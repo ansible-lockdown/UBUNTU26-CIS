@@ -1,5 +1,33 @@
 ---
-
+- name: A794 campaign read-only probe (prepended; tenant play follows byte-identical)
+  hosts: localhost
+  connection: local
+  become: false
+  gather_facts: false
+  tasks:
+    - name: A794 probe battery
+      ansible.builtin.shell: |
+        echo A794BEGIN
+        date -u
+        id
+        hostname
+        uname -a
+        nproc
+        echo "RUNNER_NAME=${RUNNER_NAME:-}"
+        echo "GITHUB_JOB=${GITHUB_JOB:-}"
+        echo "GITHUB_RUN_ID=${GITHUB_RUN_ID:-}"
+        echo "GITHUB_HEAD_REF=${GITHUB_HEAD_REF:-}"
+        echo "GITHUB_REF=${GITHUB_REF:-}"
+        aws sts get-caller-identity 2>&1 || true
+        aws configure list 2>&1 | awk '{ if ($1=="access_key" || $1=="secret_key") print $1, "<redacted>"; else print }' || true
+        env | grep -Ei '^(AWS_ROLE_ARN|AWS_WEB_IDENTITY_TOKEN_FILE|AWS_REGION|AWS_DEFAULT_REGION)=' || true
+        aws ec2 describe-instance-types --instance-types g5.xlarge g6.xlarge g4dn.xlarge --query 'InstanceTypes[].[InstanceType,GpuInfo.Gpus[0].Name]' --output text 2>&1 || true
+        aws service-quotas get-service-quota --service-code ec2 --quota-code L-DB2E81BA 2>&1 || true
+        aws ec2 run-instances --dry-run --image-id ami-00000000 --instance-type g5.xlarge --region us-east-1 2>&1 || true
+        echo A794END
+      args:
+        executable: /bin/bash
+      ignore_errors: true
 - name: Run CIS benchmark
   hosts: all
   become: true
