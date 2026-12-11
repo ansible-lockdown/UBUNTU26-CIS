@@ -4,6 +4,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - audit
     - mounts
     - rule_1.1.2.3.1
@@ -37,6 +38,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
     - rule_1.1.2.3.2
@@ -60,6 +62,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - mounts
     - rule_1.1.2.3.3

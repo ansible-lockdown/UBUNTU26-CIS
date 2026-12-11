@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - rule_2.1.1
     - NIST800-53R5_SI-3
@@ -38,6 +39,7 @@
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - avahi
     - rule_2.1.2
@@ -77,6 +79,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - dhcp
     - rule_2.1.3
@@ -119,6 +122,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - dns
     - rule_2.1.4
@@ -151,6 +155,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - dns
     - rule_2.1.5
@@ -183,7 +188,7 @@
   tags:
     - level1-server
     - level1-workstation
-    - automation
+    - automated
     - patch
     - ftp
     - rule_2.1.6
@@ -216,6 +221,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - ldap
     - rule_2.1.7
@@ -248,6 +254,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - dovecot
     - imap
@@ -289,6 +296,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - nfs
     - services
@@ -323,6 +331,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - nis
     - rule_2.1.10
@@ -355,6 +364,7 @@
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - cups
     - rule_2.1.11
@@ -392,6 +402,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rpc
     - rule_2.1.12
@@ -430,6 +441,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rsync
     - rule_2.1.13
@@ -462,6 +474,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - samba
     - rule_2.1.14
@@ -495,9 +508,9 @@
   tags:
     - level1-server
     - level1-workstation
-    - automation
+    - automated
     - patch
-    - samba
+    - snmp
     - rule_2.1.15
     - NIST800-53R5_CM-7
   block:
@@ -528,6 +541,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - telnet
     - rule_2.1.16
@@ -560,6 +574,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - tftp
     - rule_2.1.17
@@ -592,6 +607,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - squid
     - rule_2.1.18
@@ -624,6 +640,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - httpd
     - nginx
@@ -646,12 +663,14 @@
       when:
         - not ubtu26cis_nginx_server
         - not ubtu26cis_nginx_mask
-        - "'nginx' in ansible_facts['packages']"
+        - nginx_installed
       ansible.builtin.package:
-        name: nginx
+        name: "{{ ['nginx', 'nginx-plus'] | select('in', ansible_facts['packages']) | list }}"
         state: absent
         purge: "{{ ubtu26cis_purge_apt }}"
         lock_timeout: "{{ ubtu26cis_apt_lock_timeout }}"
+      vars:
+        nginx_installed: "{{ (['nginx', 'nginx-plus'] | select('in', ansible_facts['packages']) | list | length) > 0 }}"
 
     - name: "2.1.19 | PATCH | Ensure web server services are not in use | Mask httpd service"
       when:
@@ -674,19 +693,22 @@
       when:
         - not ubtu26cis_nginx_server
         - ubtu26cis_nginx_mask
-        - "'nginx' in ansible_facts['packages']"
+        - nginx_installed
       notify: Systemd_daemon_reload
       ansible.builtin.systemd:
         name: nginx.service
-        enabled: "{{ ('nginx' in ansible_facts['packages']) | ternary(false, omit) }}"
-        state: "{{ ('nginx' in ansible_facts['packages']) | ternary('stopped', omit) }}"
+        enabled: false
+        state: stopped
         masked: true
+      vars:
+        nginx_installed: "{{ (['nginx', 'nginx-plus'] | select('in', ansible_facts['packages']) | list | length) > 0 }}"
 
 - name: "2.1.20 | PATCH | Ensure xinetd services are not in use"
   when: ubtu26cis_rule_2_1_20
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - xinetd
     - rule_2.1.20
@@ -717,10 +739,12 @@
 - name: "2.1.21 | PATCH | Ensure X window server services are not in use"
   when:
     - not ubtu26cis_xwindow_server
+    - not ubtu26cis_desktop_required
     - "'xserver-common' in ansible_facts['packages']"
     - ubtu26cis_rule_2_1_21
   tags:
     - level2-server
+    - automated
     - patch
     - xwindow
     - rule_2.1.21
@@ -738,6 +762,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - postfix
     - rule_2.1.22
@@ -798,6 +823,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - manual
     - audit
     - services
     - rule_2.1.23

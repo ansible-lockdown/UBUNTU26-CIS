@@ -65,7 +65,7 @@
 - name: Pre Audit Setup | Copy ansible default vars values to test audit
   when: run_audit
   tags:
-    - goss_template
+    - syver_template
     - run_audit
   ansible.builtin.template:
     src: lockdown_audit.yml.j2
@@ -76,17 +76,24 @@
   ansible.builtin.shell: |
     set -o pipefail
     umask 0022
-    {{ audit_conf_dir }}/run_audit.sh -v {{ audit_vars_path }} -f {{ audit_format }} -m {{ audit_max_concurrent }} -o {{ pre_audit_outfile }} -g "{{ group_names }}"  # noqa yaml[line-length]
+    {{ audit_conf_dir }}/run_audit.sh -v {{ audit_vars_path }} -f {{ audit_format }} -m {{ audit_max_concurrent }} -o {{ pre_audit_outfile }} -g "{{ group_names }}" {{ (audit_system_type | default('Server') | lower == 'workstation') | ternary('-w', '') }}  # noqa yaml[line-length]
   changed_when: true
   args:
     executable: "{{ ubtu26cis_shell_executable }}"
   environment:
     AUDIT_BIN: "{{ audit_bin }}"
     AUDIT_CONTENT_LOCATION: "{{ audit_conf_dest | default('/opt') }}"
-    AUDIT_FILE: goss.yml
+    AUDIT_FILE: syver.yml
+
+- name: Pre Audit | Audit not run in check mode
+  when: ansible_check_mode
+  ansible.builtin.set_fact:
+    pre_audit_results: "not run in check mode"
 
 - name: Pre Audit | Capture audit data if json format
-  when: audit_format == "json"
+  when:
+    - audit_format == "json"
+    - not ansible_check_mode
   block:
     - name: Pre Audit | Capture audit data if json format
       ansible.builtin.shell: |
@@ -102,7 +109,9 @@
         pre_audit_results: "{{ pre_audit_summary_json.stdout }}"
 
 - name: Pre Audit | Capture audit data if documentation format
-  when: audit_format == "documentation"
+  when:
+    - audit_format == "documentation"
+    - not ansible_check_mode
   block:
     - name: Pre Audit | Capture audit data if documentation format
       ansible.builtin.shell: |

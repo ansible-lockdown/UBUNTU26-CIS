@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_6.3.1
     - aide
@@ -83,9 +84,11 @@
   when:
     - ubtu26cis_config_aide
     - ubtu26cis_rule_6_3_2
+    - not ansible_check_mode or 'aide' in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_6.3.2
     - NIST800-53R5_AU-2
@@ -141,9 +144,11 @@
   when:
     - ubtu26cis_rule_6_3_3
     - ubtu26cis_config_aide
+    - not ansible_check_mode or 'aide' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - aide
     - file_integrity
     - patch

@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_2.3.3.1
     - NIST800-53R5_AU-3
@@ -37,6 +38,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_2.3.3.2
     - NIST800-53R5_AU-8
@@ -45,12 +47,14 @@
     path: /etc/chrony/chrony.conf
     regexp: '^user _chrony'
     line: 'user _chrony'
+  notify: Restart timeservice
 
 - name: "2.3.3.3 | PATCH | Ensure chrony is enabled and running"
   when: ubtu26cis_rule_2_3_3_3
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_2.3.3.3
     - NIST800-53R5_AU-8
