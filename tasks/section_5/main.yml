@@ -21,6 +21,7 @@
     file: cis_5.3.3.1.x.yml
 
 - name: "SECTION | 5.3.3.2.x | Configure pam_pwquality module"
+  when: not ansible_check_mode or 'libpam-pwquality' in ansible_facts['packages']
   ansible.builtin.import_tasks:
     file: cis_5.3.3.2.x.yml
 
@@ -31,6 +32,9 @@
 - name: "SECTION | 5.3.3.4.x | Configure pam_unix module"
   ansible.builtin.import_tasks:
     file: cis_5.3.3.4.x.yml
+
+- name: "SECTION | 5.3.x | Enable the pam-auth-update profiles before later sections run"
+  ansible.builtin.meta: flush_handlers
 
 - name: "SECTION | 5.4.1.x | Configure shadow password suite parameters"
   ansible.builtin.import_tasks:

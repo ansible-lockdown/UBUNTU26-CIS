@@ -40,7 +40,7 @@ ansible_facts_path: /etc/ansible/facts.d
 # The audit variable found at the base
 benchmark: UBUNTU26-CIS
 ## metadata for Audit benchmark
-benchmark_version: 1.0.0
+benchmark_version: v1.0.0
 
 # We've defined disruption-high to indicate items that are likely to cause
 # disruption in a normal workflow.  These items can be remediated automatically
@@ -72,8 +72,9 @@ ubtu26cis_shell_executable: /bin/bash
 ubtu26cis_temp_exec_location: /var
 
 # UID settings for interactive users
-# These are discovered via logins.def if set true
-discover_int_uid: false
+# These are discovered from /etc/login.defs (UID_MIN, UID_MAX) if set true
+# Set false to use the min_int_uid and max_int_uid values below
+discover_int_uid: true
 # This variable sets the minimum number from which to search for UID
 # Note that the value will be dynamically overwritten if variable `discover_int_uid` has
 # been set to `true`.
@@ -408,6 +409,8 @@ ubtu26cis_rule_5_4_1_4: true
 ubtu26cis_rule_5_4_1_5: true
 ubtu26cis_rule_5_4_1_6: true
 # 5.4.2 Configure root and system accounts and environment
+# 5.4.2.1 (root the only UID 0) and 5.4.2.2 (root the only GID 0 account) warn only: changing
+# another account's UID or GID is left to the site.
 ubtu26cis_rule_5_4_2_1: true
 ubtu26cis_rule_5_4_2_2: true
 ubtu26cis_rule_5_4_2_3: true
@@ -582,12 +585,14 @@ ubtu26cis_debug_mount_data: false
 ubtu26cis_remove_kernel_discovery_script: false
 
 ## Control 1.1.2.x
-# If set to `true`, rule will be implemented using the `tmp.mount` systemd-service,
-# otherwise fstab configuration will be used.
+# How /tmp mount options are managed:
+#  - auto:  discover it - a tmp.mount unit if /tmp is mounted by one, otherwise /etc/fstab
+#  - true:  always use the tmp.mount systemd unit (creates it if needed)
+#  - false: always use /etc/fstab
 # These /tmp settings will include nosuid,nodev,noexec to conform to CIS standards.
-ubtu26cis_tmp_svc: false
+ubtu26cis_tmp_svc: auto
 
-# Mount options applied to the tmp.mount systemd unit when ubtu26cis_tmp_svc is true
+# Mount options applied to the tmp.mount systemd unit when /tmp is managed by it (ubtu26cis_tmp_svc)
 ubtu26cis_tmp_partition_mount_options:
   - mode=1777
   - strictatime
@@ -602,7 +607,8 @@ ubtu26cis_tmp_partition_mount_options:
 ## Control 1.3.1.3 - Ensure all AppArmor Profiles are enforcing
 
 # This variable disables the implementation of rule 1.3.1.3
-# regarding enforcing profiles or putting them in complain mode.
+# regarding enforcing profiles or putting them in complain mode,
+# and stops 1.3.1.2 from enabling and starting apparmor.service.
 ubtu26cis_apparmor_disable: false
 
 # This variable specifies whether enforce mode or complain mode is set in Control 1.3.1.3.
@@ -789,7 +795,7 @@ ubtu26cis_xinetd_mask: false
 # Set this variable to `true` to keep service `xwindow`; otherwise, the service is uninstalled.
 ubtu26cis_xwindow_server: false  # will remove mask not an option
 
-## Control 2.1.21 - Ensure mail transfer agent is configured for local-only mode
+## Control 2.1.22 - Ensure mail transfer agent is configured for local-only mode
 # This variable if set to 'false', ensures that the mail transfer agent is configured for
 # local-only mode.
 ubtu26cis_is_mail_server: false
@@ -853,6 +859,14 @@ ubtu26cis_ipv6_disable: grub
 ubtu26cis_bluetooth_service: false
 # Set this variable to `true` to mask service `bluetooth`.
 ubtu26cis_bluetooth_mask: false
+
+## Control 3.2.7 - Ensure unneeded network protocol kernel modules are not available
+# Site list of network protocol kernel modules to disable, e.g. ['esp4', 'esp6', 'rxrpc'].
+# Each module gets 'install <module> /bin/false' and 'blacklist <module>' in
+# /etc/modprobe.d/60-cis-network-disabled.conf and is unloaded if loaded.
+# atm, can, dccp, rds, sctp and tipc are already covered by controls 3.2.1 - 3.2.6.
+# An empty list writes nothing and leaves the manual review warning in place.
+ubtu26cis_net_modules_unneeded: []
 
 ## Controls 3.3.x - Configure Network Kernel Parameters
 
@@ -1218,6 +1232,9 @@ ubtu26cis_passwd_quality_enforce_root_value: enforce_for_root  # pragma: allowli
 ## Control 5.3.3.3.1 - Ensure password history remember is configured
 # This variable represents the number of password change cycles, after which
 # a user can re-use a password. CIS requires a value of 24 or more.
+# Written to /etc/security/pwhistory.conf (the benchmark's preferred method); an active value that is
+# already higher is kept, and remember= is removed from the pam_pwhistory pam-configs profile line,
+# since setting it in both places fails the control.
 ubtu26cis_pamd_pwhistory_remember: 24
 
 ## Control 5.4.1.1 - Ensure password expiration is configured
@@ -1255,6 +1272,11 @@ ubtu26cis_pass_inactive: 45
 # in the resulting file mode. CIS recommends setting 'umask' to '0027' or more
 # restrictive.
 ubtu26cis_root_umask: '0027'  # 0027 or more restrictive
+
+## Control 5.4.2.7 - Ensure system accounts do not have a valid login shell
+# The system users on this list are allowed to keep a shell (e.g. applications
+# that require a shell to function). The connecting user is never changed.
+ubtu26cis_system_users_shell: []
 
 # Control 5.4.3.2 - Configuring user shell timeout
 # This dictionary is related to ensuring the rule about user shell timeout
@@ -1338,6 +1360,12 @@ ubtu26cis_logrotate_pkg_install: false
 # This variable sets the daily, weekly, monthly, yearly value for the log rotation.
 # To conform to CIS standards this just needs to comply with your site policy
 ubtu26cis_logrotate: "daily"
+
+## Control 6.1.3.1 - Ensure access to all logfiles has been configured
+# Log files under /var/log whose permissions are left unchanged, as regular expressions
+# searched against the full file path, e.g. ['^/var/log/myapp/', '\.journal$']
+# Excluded files are also left out of the audit check.
+ubtu26cis_logfile_perms_exclude: []
 
 ## Controls 6.2.3.x - Audit template
 # This variable is set to true by tasks 6.2.3.1 to 6.2.3.35. As a result, the
@@ -1573,6 +1601,8 @@ ubtu26cis_ownership_adjust: true
 ## Control 7.1.13 - Ensure SUID and SGID files are reviewed
 # This variable is a toggle for enabling/disabling the automated removal
 # of the SUID bit from all files on all mounts.
+# Off by default: the benchmark asks for a review against site policy, and stripping SUID/SGID
+# from every file breaks su, sudo, passwd and similar tools.
 # Possible values are `true` and `false`.
 ubtu26cis_suid_sgid_adjust: false
 
@@ -1581,6 +1611,11 @@ ubtu26cis_suid_sgid_adjust: false
 # permissions on dot files.
 # Possible values are `true` and `false`.
 ubtu26cis_dotperm_ansiblemanaged: true
+
+## Controls 7.2.10 and 7.2.11 - Ensure local interactive user dot files and dot directories access is configured
+# root has a valid login shell, so the benchmark includes its home directory.
+# Set to `false` to leave dot files and dot directories in root's home unchanged (the audit then skips root too).
+ubtu26cis_dotdir_include_root: true
 
 # This variable allows to exclude only necessary files (i.e. ['.xinitrc'])
 ubtu26cis_dotfile_exclusions: []

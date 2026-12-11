@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.1
     - NIST800-53R5_CM-1
@@ -49,6 +50,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.2
     - NIST800-53R5_CM-1
@@ -108,6 +110,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.3
     - NIST800-53R5_NA
@@ -170,6 +173,7 @@
   tags:
     - level1-server
     - level2-workstation
+    - automated
     - patch
     - rule_1.7.4
     - NIST800-53R5_CM-1
@@ -222,6 +226,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.5
     - NIST800-53R5_CM-1
@@ -274,15 +279,32 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.7.6
     - NIST800-53R5_SI-4
     - gnome
-    - xdcmp
-  ansible.builtin.lineinfile:
-    path: /etc/gdm3/custom.conf
-    regexp: '^Enable.*=.*true'
-    state: absent
+    - xdmcp
+  block:
+    - name: "1.7.6 | AUDIT | Ensure XDMCP is not enabled | Find GDM files with an xdmcp block"
+      ansible.builtin.find:
+        paths:
+          - /etc/gdm3
+          - /etc/gdm
+        patterns:
+          - custom.conf
+          - daemon.conf
+        contains: '^\s*\[xdmcp\]'
+      register: discovered_gdm_xdmcp_files
+
+    - name: "1.7.6 | PATCH | Ensure XDMCP is not enabled | Comment out Enable=true in the xdmcp block"
+      ansible.builtin.replace:
+        path: "{{ item.path }}"
+        after: '(?:^|\n)[ \t]*\[xdmcp\]'
+        before: '(?:\n[ \t]*\[|\Z)'
+        regexp: '^([ \t]*Enable\s*=\s*true.*)$'
+        replace: '# \1'
+      loop: "{{ discovered_gdm_xdmcp_files.files }}"
 
 - name: "1.7.7 | PATCH | Ensure Xwayland is configured"
   when:
@@ -291,12 +313,39 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - rule_1.7.7
     - NIST800-53R5_CM-7
     - gnome
-  ansible.builtin.lineinfile:
-    path: /etc/gdm3/custom.conf
-    regexp: '^(#)?WaylandEnable\s*='
-    line: 'WaylandEnable=false'
-    insertafter: '\[daemon\]'
+  block:
+    - name: "1.7.7 | AUDIT | Ensure Xwayland is configured | Discover X11 sessions"
+      ansible.builtin.find:
+        paths: /usr/share/xsessions
+        patterns: '*.desktop'
+        excludes: '*wayland*'
+      register: discovered_xsessions
+
+    - name: "1.7.7 | AUDIT | Ensure Xwayland is configured | Set X11 session state"
+      ansible.builtin.set_fact:
+        discovered_x11_session_available: "{{ ('xserver-xorg-core' in ansible_facts['packages']) and (discovered_xsessions.matched | default(0) | int > 0) }}"
+
+    - name: "1.7.7 | PATCH | Ensure Xwayland is configured | Disable Wayland in GDM"
+      when: discovered_x11_session_available
+      ansible.builtin.lineinfile:
+        path: /etc/gdm3/custom.conf
+        regexp: '^(#)?WaylandEnable\s*='
+        line: 'WaylandEnable=false'
+        insertafter: '^\[daemon\]'
+
+    - name: "1.7.7 | AUDIT | Ensure Xwayland is configured | Warn no X11 session"
+      when: not discovered_x11_session_available
+      ansible.builtin.debug:
+        msg: "Warning!! No X11 (Xorg) session is installed. WaylandEnable=false has not been set as GDM would have no session to start. This control requires manual review."
+
+    - name: "1.7.7 | AUDIT | Ensure Xwayland is configured | Warn Count"
+      when: not discovered_x11_session_available
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+      vars:
+        warn_control_id: '1.7.7'

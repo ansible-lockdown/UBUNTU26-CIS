@@ -57,7 +57,6 @@
     file: cis_1.6.x.yml
 
 - name: "SECTION | 1.7 | Configure GNOME Display Manager"
-  when:
-    - "'gdm3' in ansible_facts['packages']"
+  when: "'gdm3' in ansible_facts['packages']"
   ansible.builtin.import_tasks:
     file: cis_1.7.x.yml
