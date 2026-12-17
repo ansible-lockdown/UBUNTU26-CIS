@@ -1,0 +1,7 @@
+{{ file_managed_by_ansible }}
+
+# CIS 3.2.7 - site network protocol module deny list
+{% for module in ubtu26cis_net_modules_unneeded %}
+install {{ module }} /bin/false
+blacklist {{ module }}
+{% endfor %}

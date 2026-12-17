@@ -8,6 +8,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_3.3.2.1
     - NIST800-53R5_CM-1
@@ -36,6 +37,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_3.3.2.2
     - NIST800-53R5_CM-1
@@ -60,9 +62,11 @@
   when:
     - ubtu26cis_rule_3_3_2_3
     - ubtu26cis_ipv6_required
+    - not ubtu26cis_is_router
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_3.3.2.3
     - NIST800-53R5_CM-1
@@ -87,9 +91,11 @@
   when:
     - ubtu26cis_rule_3_3_2_4
     - ubtu26cis_ipv6_required
+    - not ubtu26cis_is_router
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_3.3.2.4
     - NIST800-53R5_CM-1
@@ -114,10 +120,10 @@
   when:
     - ubtu26cis_rule_3_3_2_5
     - ubtu26cis_ipv6_required
-    - not ubtu26cis_is_router
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_3.3.2.5
     - NIST800-53R5_CM-1
@@ -142,10 +148,10 @@
   when:
     - ubtu26cis_rule_3_3_2_6
     - ubtu26cis_ipv6_required
-    - not ubtu26cis_is_router
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_3.3.2.6
     - NIST800-53R5_CM-1
@@ -173,6 +179,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_3.3.2.7
     - NIST800-53R5_CM-1
@@ -200,6 +207,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_3.3.2.8
     - NIST800-53R5_CM-1

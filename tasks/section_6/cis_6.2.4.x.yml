@@ -6,9 +6,11 @@
       ubtu26cis_rule_6_2_4_2 or
       ubtu26cis_rule_6_2_4_3 or
       ubtu26cis_rule_6_2_4_4
+    - "'auditd' in ansible_facts['packages']"
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.1
@@ -34,6 +36,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.5
@@ -48,10 +51,13 @@
   register: discovered_auditd_conf_file
 
 - name: "6.2.4.1 | PATCH | Ensure audit log files mode is configured"
-  when: ubtu26cis_rule_6_2_4_1
+  when:
+    - ubtu26cis_rule_6_2_4_1
+    - "'auditd' in ansible_facts['packages']"
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.1
@@ -59,8 +65,9 @@
   block:
     - name: "6.2.4.1 | AUDIT | Ensure audit log files mode is configured | find logfiles"
       ansible.builtin.find:
-        path: "{{ discovered_auditd_logfile.stdout | dirname }}"
+        path: "{{ discovered_auditd_logfile.stdout | default('/var/log/audit/audit.log', true) | dirname }}"
         file_type: file
+        hidden: true
       register: discovered_auditd_logfile_modes
 
     - name: "6.2.4.1 | PATCH | Ensure audit log files mode is configured | set mode"
@@ -72,24 +79,30 @@
         label: "{{ item.path }}"
 
 - name: "6.2.4.2 | PATCH | Ensure audit log files owner is configured"
-  when: ubtu26cis_rule_6_2_4_2
+  when:
+    - ubtu26cis_rule_6_2_4_2
+    - "'auditd' in ansible_facts['packages']"
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.2
     - NIST800-53R5_AU-3
   ansible.builtin.file:
-    path: "{{ discovered_auditd_logfile.stdout | dirname }}"
+    path: "{{ discovered_auditd_logfile.stdout | default('/var/log/audit/audit.log', true) | dirname }}"
     recurse: true
     owner: root
 
 - name: "6.2.4.3 | PATCH | Ensure audit log files group owner is configured"
-  when: ubtu26cis_rule_6_2_4_3
+  when:
+    - ubtu26cis_rule_6_2_4_3
+    - "'auditd' in ansible_facts['packages']"
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.3
@@ -97,24 +110,35 @@
   block:
     - name: "6.2.4.3 | AUDIT | Ensure audit log files group owner is configured | stat logfile"
       ansible.builtin.find:
-        path: "{{ discovered_auditd_logfile.stdout | dirname }}"
+        path: "{{ discovered_auditd_logfile.stdout | default('/var/log/audit/audit.log', true) | dirname }}"
         file_type: file
+        hidden: true
       register: discovered_auditd_logs
 
-    - name: "6.2.4.3 | PATCH | Ensure audit log files group owner is configured"
+    - name: "6.2.4.3 | PATCH | Ensure audit log files group owner is configured | set log files group"
       when: item.gr_name not in [ 'root', 'adm' ]
       ansible.builtin.file:
         path: "{{ item.path }}"
-        group: root
+        group: adm
       loop: "{{ discovered_auditd_logs.files }}"
       loop_control:
         label: "{{ item.path }}"
 
+    - name: "6.2.4.3 | PATCH | Ensure audit log files group owner is configured | set log_group"
+      ansible.builtin.lineinfile:
+        path: /etc/audit/auditd.conf
+        regexp: '^\s*#?\s*log_group\s*='
+        line: 'log_group = adm'
+      notify: Update auditd
+
 - name: "6.2.4.4 | PATCH | Ensure the audit log file directory mode is configured"
-  when: ubtu26cis_rule_6_2_4_4
+  when:
+    - ubtu26cis_rule_6_2_4_4
+    - "'auditd' in ansible_facts['packages']"
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.4
@@ -122,20 +146,22 @@
   block:
     - name: "6.2.4.4 | AUDIT | Ensure the audit log file directory mode is configured | get current permissions"
       ansible.builtin.stat:
-        path: "{{ discovered_auditd_logfile.stdout | dirname }}"
+        path: "{{ discovered_auditd_logfile.stdout | default('/var/log/audit/audit.log', true) | dirname }}"
       register: discovered_auditlog_dir
 
     - name: "6.2.4.4 | PATCH | Ensure the audit log file directory mode is configured | set permissions"
+      when: discovered_auditlog_dir.stat.exists
       ansible.builtin.file:
         path: "{{ discovered_auditlog_dir.stat.path }}"
         state: directory
-        mode: 'u+rwx,g-w,o-rwx'
+        mode: 'g-w,o-rwx'
 
 - name: "6.2.4.5 | PATCH | Ensure audit configuration files mode is configured"
   when: ubtu26cis_rule_6_2_4_5
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.5
@@ -152,6 +178,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.6
@@ -168,6 +195,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.7
@@ -187,6 +215,7 @@
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.8
@@ -202,10 +231,13 @@
   register: discovered_audit_bins
 
 - name: "6.2.4.8 | PATCH | Ensure audit tools mode is configured"
-  when: ubtu26cis_rule_6_2_4_8
+  when:
+    - ubtu26cis_rule_6_2_4_8
+    - not ansible_check_mode or 'auditd' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.8
@@ -218,10 +250,13 @@
     label: "{{ item }}"
 
 - name: "6.2.4.9 | PATCH | Ensure audit tools owner is configured"
-  when: ubtu26cis_rule_6_2_4_9
+  when:
+    - ubtu26cis_rule_6_2_4_9
+    - not ansible_check_mode or 'auditd' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.9
@@ -234,10 +269,13 @@
     label: "{{ item }}"
 
 - name: "6.2.4.10 | PATCH | Ensure audit tools group owner is configured"
-  when: ubtu26cis_rule_6_2_4_10
+  when:
+    - ubtu26cis_rule_6_2_4_10
+    - not ansible_check_mode or 'auditd' in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - auditd
     - rule_6.2.4.10

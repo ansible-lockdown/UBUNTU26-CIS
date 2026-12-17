@@ -2,6 +2,153 @@
 
 ## CIS Benchmark 1.0.0
 
+## December 2026 - QA fixes
+
+- audit binary syver v0.22.0
+- previous audit content no longer removed before copy or extract
+- ci: PR pipelines triggered by pull_request, not pull_request_target; fork and Dependabot PRs skipped
+- ci: first-interaction welcome job removed
+- ci: PR pipelines merged into lockdown_workflow.yml
+- ci: each run publishes its result as a pipeline badge
+- ci: test instance destroyed unless debug is enabled
+- ci: Dependabot update target set to the 1.0.0 benchmark line
+- ci: actions/checkout v7.0.1, aws-actions/configure-aws-credentials v6.3.2
+- README: pipeline badges read the published results
+- check mode: package gates on auditd, aide, apparmor, sudo, pwquality, cron, time sync, rsyslog and ufw
+- mount options: fstab source, fstype, options, dump and passno kept
+- /tmp remount: only a busy mount tolerated, tmp.mount reload errors surface
+- auditd immutable check moved to prelim, auditctl -s enabled 2
+- auditd rules: auid>=UID_MIN
+- UID_MIN discovered from /etc/login.defs by default, first match only, before the pre-remediation audit
+- unused min_int_gid removed
+- pre-remediation audit import tagged run_audit
+- discovery: shadow, rsyslog config, chage and passwd errors no longer hidden
+- handlers: syslog restart check-mode gate on the rsyslog package
+- lockdown_audit.yml.j2: min_int_uid and ubtu26cis_dotfile_exclusions passed to the audit
+- 1.1.1.x: module unload tolerates in-use and builtin modules, in-use flags a reboot only when the module config changed
+- 1.1.1.x, 3.1.2, 3.2.x: install lines use /bin/false
+- 1.1.1.7: single-item when inline
+- 1.1.1.11: discovery script not run in check mode before it is written, warning only on findings
+- 1.1.2.1.2-4: options applied to tmpfs /tmp in fstab
+- 1.3.1.2: only apparmor=0 removed, grub.d files included
+- 1.3.1.2: apparmor.service enabled and started
+- 1.4.1: grub user file mode 0700
+- 1.5.7: apport defaults written only while apport is installed
+- 1.6.1, 1.6.2, 1.6.3: motd, issue and issue.net owned by root
+- 1.6.6: skipped when /etc/motd is absent
+- 1.7.6: Enable=true commented in the lowercase xdmcp block only
+- 1.7.6: xdmcp tag corrected
+- 1.7.7: WaylandEnable inserted after anchored daemon section
+- 2.1.6, 2.1.15: automated tag typo
+- 2.1.15: snmp tag
+- 2.4.2.1: daemon group discovery errors no longer hidden
+- 3.1.1: grub cmdline check anchored, run only for the grub method
+- 3.1.2: wireless driver discovery skips interfaces with no driver module
+- 3.1.2: wireless driver config change flags a reboot
+- 3.2.7: unload of listed modules tolerates in-use modules
+- 5.2.3: comments removed from the task file
+- 5.2.4: every NOPASSWD tag on a line converted in one run
+- 5.3.3.1.3: root_unlock_time under 60 commented out in faillock.conf
+- 5.3.3.3.1: remember set in pwhistory.conf, removed from the pam_pwhistory profile line
+- 5.3.3.3.2: enforce_for_root added to the pam_pwhistory profile line
+- 5.3.3.3.3: use_authtok added to the pam_pwhistory profile line
+- 5.3.3.4.1: nullok removed from pam_unix lines only
+- 5.4.1.x: chage, useradd and passwd failures no longer hidden
+- 5.4.2.1, 5.4.2.2: warn only, no account locked or deleted
+- 5.4.2.3: tagged audit, awk only
+- 5.4.3.1: nologin lines commented out in /etc/shells
+- 5.4.3.3: 50-umask.sh leaves a stricter umask in place
+- 6.1.2.1: package facts recaptured after the rsyslog install
+- 6.1.2.4: skipped when rsyslog is not installed
+- 6.2.1.1: package facts recaptured after the auditd install
+- 6.2.1.3, 6.2.1.4: audit=1 and audit_backlog_limit set in GRUB_CMDLINE_LINUX, removed from GRUB_CMDLINE_LINUX_DEFAULT
+- 6.2.1.3, 6.2.1.4: GRUB_CMDLINE_LINUX created when absent
+- 6.2.3.36: warning when augenrules --check reports drift
+- 6.2.4.1, 6.2.4.3: hidden audit log files included
+- 6.2.4.3: log files group adm, log_group = adm
+- 6.2.4.4: log directory mode g-w,o-rwx, skipped when absent
+- 7.1.x: file state checks are list tests, hard links accepted
+- 7.1.11: files removed mid-run tolerated
+- 7.1.12: benchmark fstype and mount exclusions, files and directories only
+- 7.2.1: pwconv run when accounts are not shadowed
+- 7.2.3: group check without pwck
+- 7.2.8: duplicate group names read from /etc/group
+- 7.2.9: users selected by valid shell; homes created and fixed in the interactive UID range, others warned
+- 7.2.9: unused discovered_interactive_regular_users removed
+- 7.2.9, 7.2.10: shared and / homes warned, not changed
+- 7.2.10: dot file mode, owner and group per benchmark; .forward and .rhosts warned
+- 7.2.10: each dot file handled once, nested homes no longer flip ownership
+- 7.2.10: root dot files fixed with ubtu26cis_dotdir_include_root
+- 7.2.11: interactive UID range and root only, empty home list handled
+- 7.2.11: owner and group from the passwd discovery line
+- 1.1.1.x: fs_with_cves.sh reports loaded modules, exact module name match
+
+## November 2026 - QA fixes
+
+- audit binary syver v0.20.0
+- audit file renamed syver.yml, goss_template tag renamed syver_template
+- optional syver release signature check with gpgv, off by default (audit_bin_verify_signature)
+- audit_system_type passed to run_audit.sh (-w for Workstation)
+- audit summary reports "not run in check mode" under --check
+- previous audit content removed before copy or extract
+- /tmp management auto discovered (ubtu26cis_tmp_svc: auto), bridged to the audit
+- bridge passes disruption_high, sudoers exclude list, system_users_shell, playbook_user and sugroup
+- workflow actions pinned to release tags, actions.lock and dependabot added
+- README rendered from the canonical template
+- automated and manual tags set from the 1.0.0 benchmark
+- playbook user password check matches the exact account name
+- 5.2.4 prelim password and lock checks skip users in ubtu26cis_sudoers_exclude_nopasswd_list
+- 1.7.7 WaylandEnable=false only applied when an X11 session exists (addresses https://github.com/ansible-lockdown/UBUNTU26-CIS/issues/2) - Thank you @sam-stenvall-iceye
+- 2.1.21 keeps xserver-common when ubtu26cis_desktop_required is true (addresses https://github.com/ansible-lockdown/UBUNTU26-CIS/issues/3) - Thank you @sam-stenvall-iceye
+- 2.1.19 removes nginx-plus with nginx
+- 3.1.2 wireless adapter discovery gated on found devices
+- 3.2.7 module discovery runs under bash (addresses https://github.com/ansible-lockdown/UBUNTU26-CIS/issues/4) - Thank you @Doriangaensslen
+- handlers flushed under any tag selection, before the post remediation audit (addresses https://github.com/ansible-lockdown/UBUNTU26-CIS/issues/4) - Thank you @Doriangaensslen
+- README: select a level with --tags, not --skip-tags level2
+- 3.3.1.14, 3.3.1.15, 3.3.2.5, 3.3.2.6 applied on routers; 3.3.2.3, 3.3.2.4 skipped on routers
+- 5.2.2 removes Defaults !use_pty
+- 5.2.6 timestamp_timeout discovery ignores comments, replace matches any value
+- pam-auth-update handlers flushed after 5.3.x
+- 5.4.1.x connecting user identified by ubtu26cis_playbook_user
+- 5.4.1.6 never expires the connecting user's password
+- 5.4.2.2 GID 0 account names matched exactly
+- 5.4.2.7 sets nologin on system accounts with a valid shell; playbook user and ubtu26cis_system_users_shell excluded
+- 5.4.2.8 locks accounts set to nologin in the same run
+- 5.4.2.x and 7.2.x interactive users exclude /usr/bin/false and any nologin path, whole account names matched
+- 5.4.2.8 and 7.2.2 lock accounts without creating a home directory
+- 5.4.3.3 only umask values weaker than 027 changed, /etc/bash.bashrc included
+- 6.1.2.4 rsyslog config lookup returns a single path
+- 6.1.3.1 symlinked log files followed, README mode per benchmark
+- 7.2.9 ACLs skip home directories that do not exist
+- set -o pipefail on every shell task
+- auditd stop/start handlers skipped in containers; immutable auditd rule change flags a reboot
+- update-grub handler failures no longer hidden
+- fs_with_cves.sh template header
+- 5.4.2.6 umask set in /root/.profile and /root/.bashrc, weak values replaced, .bash_profile no longer written
+- 5.4.2.2 removed accounts dropped from the captured user list
+- 5.2.4 NOPASSWD exclusion matches whole names, indented lines and an empty list
+- 5.3.3.1.x faillock arguments removed from /usr/share/pam-configs at any position in one run
+- 7.2.9 home directories created for interactive users only
+- 7.2.10, 7.2.11 dot file owner matched on the exact home directory
+- 7.2.11 dot directories in root's home included (ubtu26cis_dotdir_include_root)
+- auditd rules reloaded whenever they are not immutable
+- 7.1.11 world writable files and directories found per mount and changed with the file module
+- 7.1.13 SGID removed with SUID
+- 5.4.3.3 weak umask lines in /etc/profile.d commented out
+- 5.4.1.5 existing users with a password hash, root unless ubtu26cis_uses_root
+- 5.4.1.1, 5.4.1.2 playbook user matched by whole name
+- 1.5.10 hard core lines above 0 commented out
+- 1.4.1 bootloader password task no_log
+- 2.3.3.2 chrony restarted when the user line changes
+- 7.1.5 - 7.1.8 shadow and gshadow files group shadow
+- 1.6.1 warning for motd.d files with system information
+- 6.1.3.1 ubtu26cis_logfile_perms_exclude
+- 3.2.7 site module deny list ubtu26cis_net_modules_unneeded (60-cis-network-disabled.conf)
+- 5.4.2.5 root path warning for empty and current directory entries
+- 5.4.2.5 permissions applied regardless of ubtu26cis_uses_root
+- 7.2.5 - 7.2.7 unused pwck -r pipe removed
+- 5.2.3 log file touch idempotent
+
 ## November 2026 - 1.0.0 public
 
 - workflow updates
@@ -158,4 +305,3 @@
 
 Full control alignment against v1.0.0 (350 controls). All rule IDs, task names and
 toggles now match the benchmark exactly.
-

@@ -5,22 +5,56 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.1
     - NIST800-53R5_CM-1
     - NIST800-53R5_CM-3
     - NIST800-53R5_CM-6
     - motd
-  ansible.builtin.template:
-    src: etc/motd.j2
-    dest: /etc/motd
-    mode: 'u-x,go-wx'
+  block:
+    - name: "1.6.1 | PATCH | Ensure /etc/motd is configured | motd"
+      ansible.builtin.template:
+        src: etc/motd.j2
+        dest: /etc/motd
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
+
+    - name: "1.6.1 | AUDIT | Ensure /etc/motd is configured | Check motd files for system information"
+      ansible.builtin.shell: |
+        set -o pipefail
+        l_os="$(grep -Po '^ID="?\K[^"]+' /etc/os-release)"
+        l_rc=0
+        for l_file in /etc/motd /etc/motd.d/*; do
+          [ -f "$l_file" ] || continue
+          grep -Psil -- '(\\[mrsv]|\b'"$l_os"'\b)' "$l_file" || [ "$?" -eq 1 ] || l_rc=2
+        done
+        exit "$l_rc"
+      args:
+        executable: "{{ ubtu26cis_shell_executable }}"
+      changed_when: false
+      check_mode: false
+      register: discovered_motd_sysinfo
+
+    - name: "1.6.1 | AUDIT | Ensure /etc/motd is configured | Warn if motd files contain system information"
+      when: discovered_motd_sysinfo.stdout | length > 0
+      ansible.builtin.debug:
+        msg: "{{ ['Warning!! The following motd files contain OS information or escape sequences. Review against site policy'] + discovered_motd_sysinfo.stdout_lines }}"
+
+    - name: "1.6.1 | AUDIT | Ensure /etc/motd is configured | Warn count"
+      when: discovered_motd_sysinfo.stdout | length > 0
+      ansible.builtin.import_tasks:
+        file: warning_facts.yml
+      vars:
+        warn_control_id: '1.6.1'
 
 - name: "1.6.2 | PATCH | Ensure /etc/issue is configured"
   when: ubtu26cis_rule_1_6_2
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.2
     - NIST800-53R5_CM-1
@@ -32,6 +66,8 @@
       ansible.builtin.template:
         src: etc/issue.j2
         dest: /etc/issue
+        owner: root
+        group: root
         mode: 'u-x,go-wx'
 
     - name: "1.6.2 | PATCH | Ensure /etc/issue is configured | issue"
@@ -43,6 +79,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.3
     - NIST800-53R5_CM-1
@@ -54,6 +91,8 @@
       ansible.builtin.template:
         src: etc/issue.net.j2
         dest: /etc/issue.net
+        owner: root
+        group: root
         mode: 'u-x,go-wx'
 
     - name: "1.6.3 | PATCH | Ensure /etc/issue.net is configured | issue.net"
@@ -67,6 +106,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.4
     - NIST800-53R5_CM-1
@@ -90,6 +130,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.5
     - NIST800-53R5_CM-1
@@ -109,23 +150,33 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.6
     - NIST800-53R5_AC-3
     - NIST800-53R5_MP-2
     - permissions
     - motd
-  ansible.builtin.file:
-    path: /etc/motd
-    owner: root
-    group: root
-    mode: 'u-x,go-wx'
+  block:
+    - name: "1.6.6 | AUDIT | Ensure access to /etc/motd is configured | Check for motd"
+      ansible.builtin.stat:
+        path: /etc/motd
+      register: discovered_motd_file
+
+    - name: "1.6.6 | PATCH | Ensure access to /etc/motd is configured | Set owner and mode"
+      when: discovered_motd_file.stat.exists
+      ansible.builtin.file:
+        path: /etc/motd
+        owner: root
+        group: root
+        mode: 'u-x,go-wx'
 
 - name: "1.6.7 | PATCH | Ensure access to /etc/issue is configured"
   when: ubtu26cis_rule_1_6_7
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.7
     - NIST800-53R5_AC-3
@@ -143,6 +194,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.8
     - NIST800-53R5_AC-3
@@ -160,6 +212,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.9
     - NIST800-53R5_AC-3
@@ -196,6 +249,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.10
     - NIST800-53R5_AC-3
@@ -213,6 +267,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_1.6.11
     - NIST800-53R5_CM-7
@@ -231,6 +286,7 @@
   when: ubtu26cis_rule_1_6_12
   tags:
     - level1-server
+    - automated
     - patch
     - rule_1.6.12
     - NIST800-53R5_CM-7

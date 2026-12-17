@@ -29,19 +29,6 @@
   vars:
     exclude_options: "{{ ubtu26cis_priv_command_excluded_mounts | join('|') }}"
 
-- name: "POST | AUDIT | Check if auditd is immutable before changes"
-  when: "'auditd' in ansible_facts['packages']"
-  tags: always
-  ansible.builtin.shell: |
-    set -o pipefail
-    auditctl -s | grep "enabled 2"
-  args:
-    executable: "{{ ubtu26cis_shell_executable }}"
-  changed_when: false
-  failed_when: discovered_auditd_immutable_check.rc not in [ 0, 1 ]
-  check_mode: false
-  register: discovered_auditd_immutable_check
-
 - name: "POST | AUDITD | Discover optional directories watched by 6.2.3.8 and 6.2.3.9"
   when: update_audit_template
   ansible.builtin.stat:

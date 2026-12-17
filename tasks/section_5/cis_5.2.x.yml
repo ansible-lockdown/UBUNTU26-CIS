@@ -5,6 +5,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.5
@@ -24,6 +25,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_5.2.1
     - NIST800-53R5_AC-6
@@ -34,35 +36,59 @@
     lock_timeout: "{{ ubtu26cis_apt_lock_timeout }}"
 
 - name: "5.2.2 | PATCH | Ensure sudo commands use pty"
-  when: ubtu26cis_rule_5_2_2
+  when:
+    - ubtu26cis_rule_5_2_2
+    - not ansible_check_mode or ubtu26cis_sudo_package in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_5.2.2
     - NIST800-53R5_AC-6
     - sudo
-  ansible.builtin.lineinfile:
-    path: /etc/sudoers
-    regexp: '^Defaults\s+use_'
-    line: 'Defaults        use_pty'
-    insertafter: '^\s*Defaults'
-    validate: '/usr/sbin/visudo -cf %s'
+  block:
+    - name: "5.2.2 | PATCH | Ensure sudo commands use pty | Ensure use_pty is set"
+      ansible.builtin.lineinfile:
+        path: /etc/sudoers
+        regexp: '^Defaults\s+use_'
+        line: 'Defaults        use_pty'
+        insertafter: '^\s*Defaults'
+        validate: '/usr/sbin/visudo -cf %s'
+
+    - name: "5.2.2 | AUDIT | Ensure sudo commands use pty | Discover files with !use_pty"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -rlPi -- '^\h*Defaults\h+([^#\n\r]+,\h*)?!use_pty\b' /etc/sudoers /etc/sudoers.d/
+      args:
+        executable: "{{ ubtu26cis_shell_executable }}"
+      changed_when: false
+      failed_when: discovered_sudoers_not_use_pty.rc not in [0, 1]
+      check_mode: false
+      register: discovered_sudoers_not_use_pty
+
+    - name: "5.2.2 | PATCH | Ensure sudo commands use pty | Remove !use_pty"
+      when: discovered_sudoers_not_use_pty.stdout | length > 0
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '(?i)^(\s*Defaults\s+(?:[^#\n]+,\s*)?)!use_pty\b'
+        replace: '\1use_pty'
+        validate: '/usr/sbin/visudo -cf %s'
+      loop: "{{ discovered_sudoers_not_use_pty.stdout_lines }}"
 
 - name: "5.2.3 | PATCH | Ensure sudo log file exists"
-  when: ubtu26cis_rule_5_2_3
+  when:
+    - ubtu26cis_rule_5_2_3
+    - not ansible_check_mode or ubtu26cis_sudo_package in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_5.2.3
     - NIST800-53R5_AU-3
     - NIST800-53R5_AU-12
     - sudo
-  # Ubuntu 26.04 ships sudo-rs, which does not support the logfile= Defaults
-  # setting (visudo rejects it). The benchmark allows two methods:
-  #   Method A (sudo-rs): capture authpriv.* via rsyslog/journald
-  #   Method B (classic sudo): Defaults logfile=
   block:
     - name: "5.2.3 | AUDIT | Ensure sudo log file exists | Detect sudo implementation"
       ansible.builtin.command: sudo --version
@@ -102,7 +128,8 @@
         owner: root
         group: adm
         mode: 'u-x,g-wx,o-rwx'
-      changed_when: false
+        access_time: preserve
+        modification_time: preserve
 
     - name: "5.2.3 | AUDIT | Ensure sudo log file exists | Warn when journald is the syslog service"
       when:
@@ -116,10 +143,13 @@
           - "ubtu26cis_syslog_service to rsyslog if a dedicated sudo log is required."
 
 - name: "5.2.4 | PATCH | Ensure users must provide password for escalation"
-  when: ubtu26cis_rule_5_2_4
+  when:
+    - ubtu26cis_rule_5_2_4
+    - not ansible_check_mode or ubtu26cis_sudo_package in ansible_facts['packages']
   tags:
     - level2-server
     - level2-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.4
@@ -141,18 +171,19 @@
       when: discovered_sudoers_nopasswd.stdout | length > 0
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: '^((?!#|{% for name in ubtu26cis_sudoers_exclude_nopasswd_list %}{{ name }}{% if not loop.last -%}|{%- endif -%}{% endfor %}).*)NOPASSWD(.*)'
-        replace: '\1PASSWD\2'
+        regexp: '^([ \t]*(?:#{% if ubtu26cis_sudoers_exclude_nopasswd_list | length > 0 %}|(?:{{ ubtu26cis_sudoers_exclude_nopasswd_list | map("regex_escape") | join("|") }})[ \t]{% endif %})[^\n]*)|\bNO(PASSWD)\b'
+        replace: '\1\2'
         validate: '/usr/sbin/visudo -cf %s'
-      loop: "{{ discovered_sudoers_nopasswd.stdout_lines }}"
-      loop_control:
-        label: "{{ item }}"
+      loop: "{{ discovered_sudoers_nopasswd.stdout_lines | unique }}"
 
 - name: "5.2.5 | PATCH | Ensure re-authentication for privilege escalation is not disabled globally"
-  when: ubtu26cis_rule_5_2_5
+  when:
+    - ubtu26cis_rule_5_2_5
+    - not ansible_check_mode or ubtu26cis_sudo_package in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.5
@@ -167,10 +198,13 @@
     label: "{{ item }}"
 
 - name: "5.2.6 | PATCH | Ensure sudo timestamp_timeout is configured"
-  when: ubtu26cis_rule_5_2_6
+  when:
+    - ubtu26cis_rule_5_2_6
+    - not ansible_check_mode or ubtu26cis_sudo_package in ansible_facts['packages']
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.6
@@ -179,7 +213,7 @@
     - name: "5.2.6 | AUDIT | Ensure sudo timestamp_timeout is configured | Get files with timeout set"
       ansible.builtin.shell: |
         set -o pipefail
-        grep -is 'timestamp_timeout' /etc/sudoers /etc/sudoers.d/* | cut -d":" -f1 | uniq | sort
+        grep -rlPis -- '^\h*Defaults\h+([^#\n\r]+,\h*)?timestamp_timeout\h*=' /etc/sudoers /etc/sudoers.d/ | sort -u
       args:
         executable: "{{ ubtu26cis_shell_executable }}"
       changed_when: false
@@ -200,7 +234,7 @@
       when: discovered_ubtu26cis_ssh_timeout_files.stdout | length > 0
       ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: 'timestamp_timeout=(\d+)'
+        regexp: 'timestamp_timeout\s*=\s*-?\d+'
         replace: "timestamp_timeout={{ ubtu26cis_sudo_timestamp_timeout }}"
         validate: '/usr/sbin/visudo -cf %s'
       loop: "{{ discovered_ubtu26cis_ssh_timeout_files.stdout_lines }}"
@@ -212,6 +246,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - sudo
     - rule_5.2.7

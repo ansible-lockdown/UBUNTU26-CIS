@@ -7,6 +7,7 @@
   tags:
     - level1-server
     - level1-workstation
+    - automated
     - patch
     - rule_2.4.2.1
     - NIST800-53R5_AC-3
@@ -25,7 +26,7 @@
       args:
         executable: "{{ ubtu26cis_shell_executable }}"
       changed_when: false
-      failed_when: false
+      failed_when: discovered_at_groups.rc not in [ 0, 2 ]
       check_mode: false
       register: discovered_at_groups
 
