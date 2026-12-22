@@ -35,7 +35,7 @@
       check_mode: false
       loop:
         - "{{ audit_bin_sums_file }}"
-        - "{{ audit_bin_sums_file }}.sig"
+        - "{{ audit_bin_sums_sig_file }}"
         - "{{ audit_bin_signing_key_file }}"
 
     - name: Pre Audit Setup | Verify the signed audit binary checksums | Convert the signing key to a keyring
@@ -65,7 +65,7 @@
           - '1'
           - --keyring
           - "{{ discovered_audit_bin_sig_dir.path }}/{{ audit_bin_signing_key_file }}.gpg"
-          - "{{ discovered_audit_bin_sig_dir.path }}/{{ audit_bin_sums_file }}.sig"
+          - "{{ discovered_audit_bin_sig_dir.path }}/{{ audit_bin_sums_sig_file }}"
           - "{{ discovered_audit_bin_sig_dir.path }}/{{ audit_bin_sums_file }}"
       changed_when: false
       failed_when: false

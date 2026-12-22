@@ -123,6 +123,11 @@
   ansible.builtin.import_tasks:
     file: prelim.yml
 
+- name: Audit only selected, stop the host
+  when: audit_only
+  tags: always
+  ansible.builtin.meta: end_host
+
 - name: Gather the package facts after prelim
   tags: always
   ansible.builtin.package_facts:
@@ -199,7 +204,9 @@
       changed_when: true
 
 - name: Run post remediation audit
-  when: run_audit
+  when:
+    - run_audit
+    - not ansible_check_mode
   tags: run_audit
   ansible.builtin.import_tasks:
     file: post_remediation_audit.yml
@@ -207,8 +214,8 @@
 - name: Add ansible file showing Benchmark and levels applied if audit details not present
   when:
     - create_benchmark_facts
-    - (post_audit_summary is defined) or
-      (ansible_facts['local']['compliance_facts']['lockdown_audit_details']['audit_summary'] is undefined and post_audit_summary is undefined)
+    - (post_audit_results is defined) or
+      (ansible_facts['local']['compliance_facts']['lockdown_audit_details']['audit_summary'] is undefined and post_audit_results is undefined)
   tags:
     - always
     - benchmark
@@ -233,12 +240,16 @@
   when:
     - fetch_audit_output
     - run_audit
+    - pre_audit_results is defined or post_audit_results is defined
   tags: always
   ansible.builtin.import_tasks:
     file: fetch_audit_output.yml
 
 - name: Show Audit Summary
-  when: run_audit
+  when:
+    - run_audit
+    - pre_audit_results is defined
+    - post_audit_results is defined
   tags: run_audit
   ansible.builtin.debug:
     msg: "{{ audit_results.split('\n') }}"

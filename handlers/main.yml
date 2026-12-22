@@ -136,7 +136,17 @@
   changed_when: true
   notify: Set_reboot_required
 
+- name: Gather service facts before a restart
+  ansible.builtin.service_facts:
+  listen:
+    - Restart timeservice
+    - Restart postfix
+    - Restart syslog service
+    - Restart exim4
+    - Restart sshd
+
 - name: Restart timeservice
+  when: ansible_facts['services'][ubtu26cis_time_sync_tool ~ '.service']['state'] | default('') == 'running'
   ansible.builtin.systemd:
     name: "{{ ubtu26cis_time_sync_tool }}"
     state: restarted
@@ -151,12 +161,13 @@
   failed_when: false
 
 - name: Restart postfix
+  when: ansible_facts['services']['postfix.service']['state'] | default('') == 'running'
   ansible.builtin.service:
     name: postfix
     state: restarted
 
 - name: Restart syslog service
-  when: not ansible_check_mode or ubtu26cis_syslog_service != 'rsyslog' or 'rsyslog' in ansible_facts['packages']
+  when: ubtu26cis_syslog_service == 'journald' or ansible_facts['services']['rsyslog.service']['state'] | default('') == 'running'
   ansible.builtin.systemd:
     name: "{{ (ubtu26cis_syslog_service == 'journald') | ternary('systemd-journald', ubtu26cis_syslog_service) }}"
     state: restarted
@@ -171,6 +182,7 @@
   changed_when: true
 
 - name: Restart exim4
+  when: ansible_facts['services']['exim4.service']['state'] | default('') == 'running'
   ansible.builtin.systemd:
     name: exim4
     state: restarted
@@ -256,6 +268,7 @@
   listen: Update auditd
 
 - name: Restart sshd
+  when: ansible_facts['services']['ssh.service']['state'] | default('') == 'running'
   ansible.builtin.systemd:
     name: ssh
     state: restarted
