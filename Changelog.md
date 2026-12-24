@@ -24,6 +24,7 @@
 - ci: test instance destroyed unless debug is enabled
 - ci: Dependabot update target set to the 1.0.0 benchmark line
 - ci: actions/checkout v7.0.1, aws-actions/configure-aws-credentials v6.3.2
+- ci: add-to-project action pinned to v2.0.1
 - README: pipeline badges read the published results
 - check mode: package gates on auditd, aide, apparmor, sudo, pwquality, cron, time sync, rsyslog and ufw
 - mount options: fstab source, fstype, options, dump and passno kept

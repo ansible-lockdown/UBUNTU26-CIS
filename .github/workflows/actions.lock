@@ -4,14 +4,14 @@
 version: 'v0.0.3'
 workflows:
     '.github/workflows/add_repo_issue_to_gh_project.yml':
-        - 'actions/add-to-project@main'
+        - 'actions/add-to-project@v2.0.1'
     '.github/workflows/lockdown_workflow.yml':
         - 'actions/checkout@v7.0.1'
         - 'aws-actions/configure-aws-credentials@v6.3.3'
 dependencies:
-    'actions/add-to-project@main':
-        ref: 'main'
-        commit: 'sha1-48d40730c67138c27ba05c62c0417eceec7ef727'
+    'actions/add-to-project@v2.0.1':
+        ref: 'v2.0.1'
+        commit: 'sha1-f2c1f1fa649a891be84948ea89b5dfba1526ef05'
         owner_id: 44036562
         repo_id: 454132203
     'actions/checkout@v7.0.1':
