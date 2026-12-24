@@ -4,6 +4,17 @@
 
 ## December 2026 - QA fixes
 
+- audit binary syver v0.24.0, checksums verified against the RSA signature
+- fetch audit output: copy mode collects the audit files, failures warn
+- audit_only: host stops after the audit, under any tag selection
+- check mode: audit runs skipped, audit_only stops the host
+- audit summary and compliance facts read the post audit results
+- 1.1.1.11: discovery script covers every kernel, mounted, loaded and loadable modules
+- 1.1.2.1.x: masked tmp.mount not taken as managing /tmp (addresses https://github.com/ansible-lockdown/UBUNTU26-CIS/issues/11) - Thank you @Doriangaensslen
+- handlers: restarts skip stopped services (addresses https://github.com/ansible-lockdown/UBUNTU26-CIS/issues/12) - Thank you @Doriangaensslen
+- 5.4.1.1 - 5.4.1.3: stricter login.defs values kept
+- 5.4.1.5: stricter INACTIVE value kept
+- pre-commit: ansible-lint v26.11.1
 - audit binary syver v0.22.0
 - previous audit content no longer removed before copy or extract
 - ci: PR pipelines triggered by pull_request, not pull_request_target; fork and Dependabot PRs skipped
@@ -13,6 +24,7 @@
 - ci: test instance destroyed unless debug is enabled
 - ci: Dependabot update target set to the 1.0.0 benchmark line
 - ci: actions/checkout v7.0.1, aws-actions/configure-aws-credentials v6.3.2
+- ci: add-to-project action pinned to v2.0.1
 - README: pipeline badges read the published results
 - check mode: package gates on auditd, aide, apparmor, sudo, pwquality, cron, time sync, rsyslog and ufw
 - mount options: fstab source, fstype, options, dump and passno kept

@@ -49,7 +49,8 @@
   ansible.builtin.set_fact:
     prelim_tmp_svc: >-
       {{ ((prelim_tmp_mount_source.status | default({})).ActiveState | default('') == 'active' and
-          (prelim_tmp_mount_source.status | default({})).SourcePath | default('') != '/etc/fstab')
+          (prelim_tmp_mount_source.status | default({})).SourcePath | default('') != '/etc/fstab' and
+          (prelim_tmp_mount_source.status | default({})).UnitFileState | default('') is not match('masked'))
          if ubtu26cis_tmp_svc == 'auto'
          else ubtu26cis_tmp_svc | bool }}
 
@@ -76,8 +77,17 @@
         min_int_uid: "{{ prelim_uid_min_id.stdout | default(min_int_uid, true) }}"
         max_int_uid: "{{ prelim_uid_max_id.stdout | default(max_int_uid, true) }}"
 
+- name: PRELIM | AUDIT | Audit only is not run in check mode, stop the host
+  when:
+    - audit_only
+    - ansible_check_mode
+  tags: always
+  ansible.builtin.meta: end_host
+
 - name: Include pre-remediation audit tasks
-  when: run_audit or audit_only or setup_audit
+  when:
+    - run_audit or audit_only or setup_audit
+    - not ansible_check_mode
   tags:
     - run_audit
     - setup_audit
